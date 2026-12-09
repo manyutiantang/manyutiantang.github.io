@@ -230,6 +230,28 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
 @keyframes bl-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.bl-list{animation:none;flex-wrap:wrap;width:auto}.bl-list li[aria-hidden]{display:none}.bl-track{mask-image:none;-webkit-mask-image:none}}
 
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.search{position:relative;display:flex;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:0 16px 0 46px;box-shadow:0 6px 18px rgba(214,62,143,.08)}
+.search:focus-within{border-color:var(--accent)}
+.search-ico{position:absolute;left:18px;top:50%;width:14px;height:14px;margin-top:-9px;border:2.5px solid var(--accent);border-radius:50%}
+.search-ico::after{content:"";position:absolute;width:7px;height:2.5px;background:var(--accent);right:-6px;bottom:-4px;transform:rotate(45deg);border-radius:2px}
+#q{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:13px 0}
+#q::placeholder{color:var(--muted)}
+.search-key{font:inherit;font-size:12px;color:var(--muted);border:1.5px solid var(--line);border-radius:6px;padding:0 6px}
+@media (max-width:600px){.search-key{display:none}}
+.search-tip{font-size:12px;color:var(--muted);margin-top:-16px;padding-left:18px}
+.qres{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:30;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 14px 34px rgba(59,36,64,.16);max-height:min(60vh,520px);overflow:auto;padding:6px}
+.qres button{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:none;border:none;border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}
+.qres button:hover,.qres button[aria-selected="true"]{background:var(--accent-soft)}
+.qres .qb{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.qres .qt{font-weight:700;font-size:15px}
+.qres .qs{font-size:13px;color:var(--muted);line-height:1.45}
+.qres mark{background:var(--accent-soft);color:var(--accent);border-radius:3px;padding:0 1px}
+.qres .qnone{padding:14px;color:var(--muted);font-size:14px}
+.flash{animation:flash 2.2s ease-out}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 6px 18px rgba(214,62,143,.07)}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none;outline:3px solid var(--accent)}}
+
 .brand{display:flex;align-items:center;gap:14px;background:#000;border-radius:12px;padding:10px 18px 10px 12px;position:relative;overflow:hidden}
 .brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#F04FD0,#8B5CF6 50%,#22D3EE)}
 .brand img{width:52px;height:52px;flex:none;border-radius:50%}
@@ -262,6 +284,15 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
     <p class="effective">本收益体系自 2026年11月16日 起生效</p></div>
     <div class="side"><nav class="lang" aria-label="语言"><a href="../" lang="en">English</a><span aria-current="page">中文</span></nav><a class="side-doc" href="#code-of-conduct"><span class="mr">Must read</span>主播行为守则</a></div>
   </header>
+
+  <div class="search" id="search">
+    <label class="sr" for="q">搜索规则</label>
+    <span class="search-ico" aria-hidden="true"></span>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索规则，例如：迟到、加班、923、申诉……" aria-controls="qres" aria-expanded="false">
+    <kbd class="search-key" aria-hidden="true">/</kbd>
+    <div class="qres" id="qres" role="listbox" hidden></div>
+  </div>
+  <p class="search-tip">支持模糊搜索；加英文引号 "..." 只找完全一致的词。</p>
 
   <div class="tabs" role="tablist" id="tabs"></div>
 
@@ -732,6 +763,126 @@ document.addEventListener("input", e => {
 
 $("dayGrid").innerHTML = Array.from({length:15}, (_,i) => `<div><span>${i+1}</span><b>${Math.round((i+1)*0.8)}</b></div>`).join("");
 render();
+
+// ---------- search ----------
+(function(){
+  const qi = $("q"), box = $("qres"), wrapEl = $("search");
+  const norm = t => (t||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[₱,]/g,"").replace(/\s+/g," ").trim();
+  const esc = t => t.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const words = t => t.split(/[^a-z0-9.%一-鿿]+/).filter(Boolean);
+  const docs = [];
+  document.querySelectorAll(".cat .panel").forEach((el,i) => {
+    if (!el.id) el.id = "sec-" + i;
+    const title = (el.querySelector("h3")||{}).textContent || "";
+    const cat = el.closest(".cat").querySelector(".cat-title").textContent;
+    const text = el.textContent.replace(/\s+/g," ").trim().replace(title.replace(/\s+/g," ").trim(), "").trim();
+    docs.push({kind:"ref", badge:cat, title, text, id:el.id});
+  });
+  const leaves = (tab, node, trail, labels) => node.opts.forEach((o,j) => {
+    const t = [...trail, j], l = [...labels, o.l + (o.s ? " " + o.s : "")];
+    if (isLeaf(o.next)){
+      const r = o.next;
+      docs.push({kind:"calc", badge:"推导结果 · " + TREES[tab].name, title:r.big + " · " + r.tag,
+        text:l.join(" › ") + " — " + (r.notice ? r.notice + " " : "") + r.lines.join(" "), tab, path:t});
+    } else leaves(tab, o.next, t, l);
+  });
+  Object.keys(TREES).forEach(k => leaves(k, TREES[k].tree, [], []));
+  docs.forEach(d => { d.n = norm(d.title + " " + d.text); d.nt = norm(d.title); d.w = words(d.n); });
+
+  const lev = (a,b) => { if (Math.abs(a.length-b.length) > 2) return 9; const m = []; for (let i=0;i<=a.length;i++){ m[i]=[i]; } for (let j=1;j<=b.length;j++) m[0][j]=j;
+    for (let i=1;i<=a.length;i++) for (let j=1;j<=b.length;j++) m[i][j] = Math.min(m[i-1][j]+1, m[i][j-1]+1, m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return m[a.length][b.length]; };
+  const bigrams = t => { const g = new Set(); for (let i=0;i<t.length-1;i++) g.add(t.slice(i,i+2)); return g; };
+  const SYN = [["辞职","离职","resign","quit"],["加班","ot","overtime"],["迟到","late"],["早退","early end"],["工资","薪资","薪水","收益","底薪","salary","wage","earnings","base pay"],["封顶","最多","cap","max"],["申诉","appeal"],["佣金","提成","commission"],["出勤","考勤","attendance"],["试用","试用期","probation","trial"],["新人","新主播","new host","newcomer"],["罚款","扣款","扣减","扣钱","deduction","deduct","fine"],["奖金","bonus"],["加薪","raise"],["解约","终止合作","terminated","terminate"],["发薪","发工资","payday"],["守则","行为守则","code of conduct","conduct"],["钻石","diamond","diamonds"],["补发","back pay"],["无效","invalid"]].map(g => g.map(norm));
+  const synOf = t => { const g = SYN.find(g => g.includes(t)); return g ? g.filter(x => x !== t) : []; };
+  const DICT = [...new Set(SYN.flat().filter(x => /[\u4e00-\u9fff]/.test(x)))].sort((a,b) => b.length - a.length);
+  const baseScore = (tok, d) => {
+    if (/^[a-z0-9.%]+$/.test(tok)){
+      if (new RegExp("(^|[^a-z0-9])" + tok.replace(/[.%]/g,"\\$&")).test(d.n)) return 1;
+      if (d.n.includes(tok)) return 0.5;
+    } else if (d.n.includes(tok)) return 1;
+    if (/[一-鿿]/.test(tok)){
+      if (tok.length < 2) return 0;
+      const g = bigrams(tok), h = bigrams(d.n); let hit = 0; g.forEach(x => { if (h.has(x)) hit++; });
+      return g.size && hit / g.size >= 0.5 ? 0.6 : 0;
+    }
+    if (tok.length < 3) return 0;
+    const lim = tok.length >= 7 ? 2 : 1;
+    return d.w.some(w => w.startsWith(tok) || (tok.length >= 4 && lev(tok, w.slice(0, tok.length + 1)) <= lim) || (w.length >= 4 && lev(tok, w) <= lim)) ? 0.6 : 0;
+  };
+  const tokScore = (tok, d) => {
+    let best = baseScore(tok, d);
+    if (best < 1) synOf(tok).forEach(x => { if (baseScore(x, d) >= 1) best = Math.max(best, 0.8); });
+    if (best < 1 && /[\u4e00-\u9fff]/.test(tok) && tok.length >= 4){
+      let rest = tok; const parts = [];
+      DICT.forEach(w => { if (rest.includes(w)){ parts.push(w); rest = rest.split(w).join(" "); } });
+      if (parts.length >= 1){ const ps = parts.map(x => tokScore(x, d)); if (ps.every(v => v > 0)) best = Math.max(best, 0.7 * ps.reduce((a,b)=>a+b,0) / ps.length); }
+    }
+    return best;
+  };
+  const search = raw => {
+    const exact = /^\s*["“”].*["“”]\s*$/.test(raw);
+    const q = norm(raw.replace(/["“”]/g,""));
+    if (!q) return [];
+    const toks = q.split(" ").filter(Boolean);
+    const out = [];
+    docs.forEach(d => {
+      let sc = 0;
+      if (d.n.includes(q)) sc = 100 + (d.nt.includes(q) ? 30 : 0) + (d.kind === "ref" ? 5 : 0);
+      else if (!exact){
+        const ss = toks.map(t => tokScore(t, d)), avg = ss.reduce((a,b)=>a+b,0) / ss.length;
+        const tp = {n:d.nt, w:words(d.nt)};
+        if (ss.every(x => x > 0)) sc = 40 * avg + (toks.some(t => tokScore(t, tp) > 0) ? 15 : 0);
+        else if (toks.length > 1 && avg >= 0.5) sc = 15 * avg;
+      }
+      if (sc > 0) out.push({d, sc});
+    });
+    return out.sort((a,b) => b.sc - a.sc).slice(0, 10).map(x => x.d);
+  };
+  const hl = (text, raw) => {
+    const toks = norm(raw.replace(/["“”]/g,"")).split(" ").filter(t => t.length > 0).sort((a,b)=>b.length-a.length);
+    let h = esc(text);
+    toks.forEach(t => { const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"), "gi"); h = h.replace(re, m => "<mark>" + m + "</mark>"); });
+    return h;
+  };
+  const snip = (d, raw) => {
+    const t = d.text, ln = t.toLowerCase(), toks = norm(raw.replace(/["“”]/g,"")).split(" ");
+    let at = -1; for (const k of toks){ at = ln.indexOf(k); if (at >= 0) break; }
+    const st = Math.max(0, at - 40), en = Math.min(t.length, (at < 0 ? 0 : at) + 110);
+    return (st > 0 ? "…" : "") + t.slice(st, en) + (en < t.length ? "…" : "");
+  };
+  let hits = [], sel = -1;
+  const close = () => { box.hidden = true; qi.setAttribute("aria-expanded","false"); sel = -1; };
+  const paint = () => {
+    const raw = qi.value;
+    if (!raw.trim()){ close(); return; }
+    hits = search(raw); sel = hits.length ? 0 : -1;
+    box.innerHTML = hits.length ? hits.map((d,i) => `<button type="button" role="option" data-i="${i}" aria-selected="${i===sel}"><span class="qb">${esc(d.badge)}</span><span class="qt">${hl(d.title, raw)}</span><span class="qs">${hl(snip(d, raw), raw)}</span></button>`).join("")
+      : `<div class="qnone">没有找到相关内容。换个说法试试，比如"迟到""佣金""加班"。</div>`;
+    box.hidden = false; qi.setAttribute("aria-expanded","true");
+  };
+  const go = i => {
+    const d = hits[i]; if (!d) return;
+    close(); qi.blur();
+    let el;
+    if (d.kind === "calc"){ cur = d.tab; paths[d.tab] = d.path.slice(); render(); el = $("result"); $("tabs").scrollIntoView({behavior:"smooth", block:"start"}); }
+    else { el = document.getElementById(d.id); el.scrollIntoView({behavior:"smooth", block:"center"}); }
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  };
+  qi.addEventListener("input", paint);
+  qi.addEventListener("focus", () => { if (qi.value.trim()) paint(); });
+  qi.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+      e.preventDefault(); if (!hits.length) return;
+      sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+      box.querySelectorAll("button").forEach((b,i) => { b.setAttribute("aria-selected", i===sel); if (i===sel) b.scrollIntoView({block:"nearest"}); });
+    } else if (e.key === "Enter"){ e.preventDefault(); go(sel < 0 ? 0 : sel); }
+    else if (e.key === "Escape"){ close(); }
+  });
+  box.addEventListener("mousedown", e => e.preventDefault());
+  box.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) go(+b.dataset.i); });
+  document.addEventListener("click", e => { if (!wrapEl.contains(e.target)) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement !== qi && !/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName)){ e.preventDefault(); qi.focus(); } });
+})();
 </script>
 </body>
 </html>

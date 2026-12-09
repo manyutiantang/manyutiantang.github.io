@@ -252,6 +252,15 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
 @keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 6px 18px rgba(214,62,143,.07)}}
 @media (prefers-reduced-motion:reduce){.flash{animation:none;outline:3px solid var(--accent)}}
 
+/* compact search in header corner */
+.search{width:280px;border-width:1.5px;padding:0 10px 0 34px;box-shadow:none}
+.search-ico{left:13px;width:11px;height:11px;margin-top:-7px;border-width:2px}
+.search-ico::after{width:5px;height:2px;right:-5px;bottom:-3px}
+#q{font-size:14px;padding:7px 0}
+.qres{left:auto;right:0;width:min(460px,92vw)}
+.qtip{font-size:12px;color:var(--muted);padding:8px 12px 4px;border-top:1px solid var(--line);margin-top:4px}
+@media (max-width:600px){.search{width:100%}.qres{left:0;right:0;width:auto}}
+
 .brand{display:flex;align-items:center;gap:14px;background:#000;border-radius:12px;padding:10px 18px 10px 12px;position:relative;overflow:hidden}
 .brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#F04FD0,#8B5CF6 50%,#22D3EE)}
 .brand img{width:52px;height:52px;flex:none;border-radius:50%}
@@ -260,6 +269,8 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
 @media (max-width:480px){.brand p{font-size:15px}.brand img{width:44px;height:44px}}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
+.side-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:600px){.side{width:100%}.side-row{width:100%;justify-content:flex-start}}
 @media (max-width:600px){.side{align-items:flex-start}}
 .side-doc{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--red);text-decoration:none;border:1.5px solid var(--red);background:var(--red-soft);border-radius:999px;padding:4px 12px 4px 6px}
 .side-doc .mr{background:var(--red);color:#fff}
@@ -282,17 +293,16 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
     <div><h1>主播收益推导图</h1>
     <p class="lede">收益每半个月结算一次。<span class="scope">本政策仅适用于标准主播合同，兼职主播、纯佣金合同、特殊底薪合同等非标准合同不适用。</span>如有任何疑问，请直接联系你的HR。</p>
     <p class="effective">本收益体系自 2026年11月16日 起生效</p></div>
-    <div class="side"><nav class="lang" aria-label="语言"><a href="../" lang="en">English</a><span aria-current="page">中文</span></nav><a class="side-doc" href="#code-of-conduct"><span class="mr">Must read</span>主播行为守则</a></div>
-  </header>
-
-  <div class="search" id="search">
+    <div class="side"><div class="side-row"><div class="search" id="search">
     <label class="sr" for="q">搜索规则</label>
     <span class="search-ico" aria-hidden="true"></span>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索规则，例如：迟到、加班、923、申诉……" aria-controls="qres" aria-expanded="false">
     <kbd class="search-key" aria-hidden="true">/</kbd>
     <div class="qres" id="qres" role="listbox" hidden></div>
-  </div>
-  <p class="search-tip">支持模糊搜索；加英文引号 "..." 只找完全一致的词。</p>
+  </div><nav class="lang" aria-label="语言"><a href="../" lang="en">English</a><span aria-current="page">中文</span></nav></div><a class="side-doc" href="#code-of-conduct"><span class="mr">Must read</span>主播行为守则</a></div>
+  </header>
+
+  
 
   <div class="tabs" role="tablist" id="tabs"></div>
 
@@ -775,7 +785,7 @@ render();
     if (!el.id) el.id = "sec-" + i;
     const title = (el.querySelector("h3")||{}).textContent || "";
     const cat = el.closest(".cat").querySelector(".cat-title").textContent;
-    const text = el.textContent.replace(/\s+/g," ").trim().replace(title.replace(/\s+/g," ").trim(), "").trim();
+    const text = (el.innerText || el.textContent).replace(/\s+/g," ").trim().replace(title.replace(/\s+/g," ").trim(), "").trim();
     docs.push({kind:"ref", badge:cat, title, text, id:el.id});
   });
   const leaves = (tab, node, trail, labels) => node.opts.forEach((o,j) => {
@@ -858,6 +868,7 @@ render();
     hits = search(raw); sel = hits.length ? 0 : -1;
     box.innerHTML = hits.length ? hits.map((d,i) => `<button type="button" role="option" data-i="${i}" aria-selected="${i===sel}"><span class="qb">${esc(d.badge)}</span><span class="qt">${hl(d.title, raw)}</span><span class="qs">${hl(snip(d, raw), raw)}</span></button>`).join("")
       : `<div class="qnone">没有找到相关内容。换个说法试试，比如"迟到""佣金""加班"。</div>`;
+    box.innerHTML += `<div class="qtip">支持模糊搜索；加英文引号 "..." 只找完全一致的词。</div>`;
     box.hidden = false; qi.setAttribute("aria-expanded","true");
   };
   const go = i => {

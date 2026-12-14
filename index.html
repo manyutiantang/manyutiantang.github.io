@@ -607,7 +607,7 @@ const TREES = {
     tree:{q:"Which stage is the host in?", opts:[
       {l:"Probation", s:"First 7 days", next:{q:"Did the host pass the 7-day probation?", hint:"To pass: a 2K/day diamond average over the 7-day probation. Attendance is not checked.", opts:[
         {l:"Passed", s:"2K/day or more", next:R.trial923},{l:"Not passed", s:"Below 2K/day", next:R.pctTrial}]}},
-      {l:"New host", s:"Probation passed, day 8–15", next:dia(true)},
+      {l:"New host", s:"Day 8–15", next:dia(true)},
       {l:"Regular host", s:"More than 15 days on board", next:dia(false)}
     ]},
     start:[2,1,0]},
@@ -673,12 +673,15 @@ function renderSteps(w){
     </div>`).join("") + `<button class="reset" id="reset">Start over</button>`;
 }
 
+const NEW_NOTE = "New hosts include hosts who passed probation, and hosts whose probation was extended for another 7 days.";
 function renderResult(w){
   const el = $("result"), r = w.leaf;
+  const s0 = w.steps[0], isNewPath = !!(s0 && s0.node === TREES.half.tree && s0.pick === 1);
+  const note = (r && r.notice) || (isNewPath ? NEW_NOTE : "");
   const crumbs = w.steps.filter(s => s.pick != null).map(s => `<span>${s.node.opts[s.pick].l}</span>`).join("");
   if (!r){
     el.className = "panel result wait";
-    el.innerHTML = `<div class="tag">Result</div><p>One more step. Answer the questions on the left and the base pay appears here.</p><div class="path">${crumbs}</div>`;
+    el.innerHTML = `<div class="tag">Result</div><p>One more step. Answer the questions on the left and the base pay appears here.</p><div class="path">${crumbs}</div>${note ? `<div class="notice">${note}</div>` : ""}`;
     return;
   }
   el.className = "panel result " + r.kind;
@@ -705,7 +708,7 @@ function renderResult(w){
     <div class="tag">${r.tag}</div>
     <div class="big">${r.big}</div>
     <div class="path">${crumbs}</div>
-    ${r.notice ? `<div class="notice">${r.notice}</div>` : ""}
+    ${note ? `<div class="notice">${note}</div>` : ""}
     <ul>${r.lines.map(l => `<li>${l}</li>`).join("")}</ul>
     ${r.raise ? `<div class="raise">This is half-month base pay only, with no raise. Raises use total diamonds for the month and are paid on the 15th of the next month.</div>` : ""}
     ${calc}

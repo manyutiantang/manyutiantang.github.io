@@ -607,7 +607,7 @@ const TREES = {
     tree:{q:"主播现在处于哪个阶段？", opts:[
       {l:"试用期", s:"入职前7天", next:{q:"通过7天试用了吗？", hint:"通过标准：试用7天的日均钻石达到2K/天，不看出勤。", opts:[
         {l:"通过", s:"日均2K/天以上", next:R.trial923},{l:"未通过", s:"日均不到2K/天", next:R.pctTrial}]}},
-      {l:"新主播", s:"已过试用，入职第8–15天", next:dia(true)},
+      {l:"新主播", s:"入职第8–15天", next:dia(true)},
       {l:"老主播", s:"入职超过15天", next:dia(false)}
     ]},
     start:[2,1,0]},
@@ -673,12 +673,15 @@ function renderSteps(w){
     </div>`).join("") + `<button class="reset" id="reset">重新选择</button>`;
 }
 
+const NEW_NOTE = "新主播包括：已通过试用期的主播，以及试用期被延长7天的主播。";
 function renderResult(w){
   const el = $("result"), r = w.leaf;
+  const s0 = w.steps[0], isNewPath = !!(s0 && s0.node === TREES.half.tree && s0.pick === 1);
+  const note = (r && r.notice) || (isNewPath ? NEW_NOTE : "");
   const crumbs = w.steps.filter(s => s.pick != null).map(s => `<span>${s.node.opts[s.pick].l}</span>`).join("");
   if (!r){
     el.className = "panel result wait";
-    el.innerHTML = `<div class="tag">结果</div><p>还差一步。选完左边的问题，这里会显示底薪。</p><div class="path">${crumbs}</div>`;
+    el.innerHTML = `<div class="tag">结果</div><p>还差一步。选完左边的问题，这里会显示底薪。</p><div class="path">${crumbs}</div>${note ? `<div class="notice">${note}</div>` : ""}`;
     return;
   }
   el.className = "panel result " + r.kind;
@@ -705,7 +708,7 @@ function renderResult(w){
     <div class="tag">${r.tag}</div>
     <div class="big">${r.big}</div>
     <div class="path">${crumbs}</div>
-    ${r.notice ? `<div class="notice">${r.notice}</div>` : ""}
+    ${note ? `<div class="notice">${note}</div>` : ""}
     <ul>${r.lines.map(l => `<li>${l}</li>`).join("")}</ul>
     ${r.raise ? `<div class="raise">这里只算半月底薪，不含加薪。加薪按全月总钻石算，次月15号发。</div>` : ""}
     ${calc}

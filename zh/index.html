@@ -405,7 +405,7 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
     <div class="refs">
         <div class="panel ref">
       <h3>20%佣金怎么算</h3>
-      <p>20%佣金 = 钻石数 ÷ 100 × 50% × 20% × 美元兑比索汇率。本页计算器按固定汇率₱59估算，仅供参考，以后台实际到账金额为准。</p>
+      <p>20%佣金 = 钻石数 ÷ 100 × 50% × 20% × 美元兑比索汇率。本页计算器按固定汇率₱61估算，仅供参考，以后台实际到账金额为准。</p>
       <div class="tbl"><table>
         <tr><th>组成</th><th>怎么拿</th></tr>
         <tr><td>主播自提 5%</td><td>直播结束后直接进你的TikTok账号余额</td></tr>
@@ -641,7 +641,7 @@ const TREES = {
 
 // ---------- 状态 ----------
 let cur = "half", diaVal = 100000;
-const fxVal = 59;
+const fxVal = 61;
 const paths = {half:[...TREES.half.start], month:[...TREES.month.start], appeal:[...TREES.appeal.start]};
 const $ = id => document.getElementById(id);
 const fmt = n => (n < 0 ? "−" : "") + "₱" + Math.abs(Math.round(n)).toLocaleString("en-US");
@@ -701,7 +701,7 @@ function renderResult(w){
         <tr><td id="cCoLabel"></td><td class="r" id="cCo"></td></tr>
         <tr class="sum"><td>你一共拿到</td><td class="r" id="cAll"></td></tr>
       </table>
-      <span class="tag">按固定汇率 1美元 = ₱59 计算。该佣金仅供参考，受平台政策和汇率影响，以后台实际到账金额为准。</span>
+      <span class="tag">按固定汇率 1美元 = ₱61 计算。该佣金仅供参考，受平台政策和汇率影响，以后台实际到账金额为准。</span>
     </div>`;
   }
   el.innerHTML = `

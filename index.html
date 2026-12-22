@@ -405,7 +405,7 @@ h1{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing
     <div class="refs">
         <div class="panel ref">
       <h3>How the 20% commission works</h3>
-      <p>20% commission = diamonds ÷ 100 × 50% × 20% × the USD to PHP rate. The calculator on this page uses a fixed rate of ₱59 as an estimate. It is for reference only, and the amount actually credited in the backend prevails.</p>
+      <p>20% commission = diamonds ÷ 100 × 50% × 20% × the USD to PHP rate. The calculator on this page uses a fixed rate of ₱61 as an estimate. It is for reference only, and the amount actually credited in the backend prevails.</p>
       <div class="tbl"><table>
         <tr><th>Part</th><th>How it is paid</th></tr>
         <tr><td>5% self-withdrawal</td><td>Goes straight to your TikTok balance after each stream</td></tr>
@@ -641,7 +641,7 @@ const TREES = {
 
 // ---------- 状态 ----------
 let cur = "half", diaVal = 100000;
-const fxVal = 59;
+const fxVal = 61;
 const paths = {half:[...TREES.half.start], month:[...TREES.month.start], appeal:[...TREES.appeal.start]};
 const $ = id => document.getElementById(id);
 const fmt = n => (n < 0 ? "−" : "") + "₱" + Math.abs(Math.round(n)).toLocaleString("en-US");
@@ -701,7 +701,7 @@ function renderResult(w){
         <tr><td id="cCoLabel"></td><td class="r" id="cCo"></td></tr>
         <tr class="sum"><td>Your total</td><td class="r" id="cAll"></td></tr>
       </table>
-      <span class="tag">Calculated at a fixed rate of US$1 = ₱59. This commission is for reference only. It depends on platform policy and the exchange rate, and the amount actually credited in the backend prevails.</span>
+      <span class="tag">Calculated at a fixed rate of US$1 = ₱61. This commission is for reference only. It depends on platform policy and the exchange rate, and the amount actually credited in the backend prevails.</span>
     </div>`;
   }
   el.innerHTML = `
